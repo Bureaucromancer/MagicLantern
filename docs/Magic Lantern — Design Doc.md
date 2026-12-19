@@ -1,6 +1,6 @@
 # Magic Lantern — Design Doc
 
-Sep 25, 2026 · @Ned · Revised Oct 10, 2026: TypeScript and React; StoryEngine integration designed ([StoryEngine Integration](<StoryEngine Integration.md>)) · Oct 12: libraries instead of user accounts, MIT · Oct 12: [design review](<Design Review.md>) folded in · Oct 12: orchd built alongside ([orchd Integration](<orchd Integration.md>))
+Sep 25, 2026 · @Ned · Revised Oct 10, 2026: TypeScript and React; StoryEngine integration designed ([StoryEngine Integration](<StoryEngine Integration.md>)) · Oct 12: libraries instead of user accounts, MIT · Oct 12: [design review](<Design Review.md>) folded in · Oct 12: orchd built alongside ([orchd Integration](<orchd Integration.md>)) · Dec 19: ComfyUI pulled forward to build alongside the UI ([ComfyUI Integration](<ComfyUI Integration.md>))
 
 ## Purpose and scope
 
@@ -179,6 +179,8 @@ geometry.width   -> "5".inputs.width
 
 Fields without a binding are absent from the descriptor. An import assistant finds KSampler, CLIPTextEncode, EmptyLatentImage, LoadImage, SaveImage and VHS nodes, proposes bindings and asks the user to confirm. Progress comes from Comfy's websocket; outputs are fetched from `/view`. This route is for models sd.cpp doesn't support yet, and for pipelines that really are graphs, such as detailer chains or specific video workflows.
 
+A ComfyUI server is a manager kind whose routes are templates, each served by the `comfy` adapter; the descriptor is a pure function of the manifest and `/object_info`. Templates are stored on the Lantern side, versioned by digest, and Reproduce uses the version a job ran. Plain API-format workflows are accepted as a separate job kind with wire and backend provenance only. Status comes from ComfyUI's `/api/jobs`, with websocket progress layered on top. See [ComfyUI Integration](<ComfyUI Integration.md>).
+
 ### Tier 5: proprietary
 
 Three concerns beyond an ordinary adapter:
@@ -323,11 +325,11 @@ Local backends reach 1.0 first; proprietary support follows once the job system 
 | Milestone | Scope | Exit criterion |
 | --- | --- | --- |
 | Prototype | A vertical slice against the real sd-server under Lemonade, after spikes SP1 and SP2 | Reproduce 20 consecutive outputs within the measured tolerance |
-| 0.1 | Daemon, libraries with switching, sd.cpp native adapter with Lemonade discovery, descriptor-driven generate panel, provenance | Reproduce any output from its stored request |
+| 0.1 | Daemon, libraries with switching, sd.cpp native adapter with Lemonade discovery, ComfyUI templates and workflow jobs, descriptor-driven generate panel, provenance | Reproduce any output from its stored request |
 | 0.2 | OpenAI-compatible proxy surface, presets, client tokens | A StoryEngine session illustrates through Lantern |
 | 0.3 | Parent and child jobs: emulation (batch, hires) and the Compare grid; multi-route registry with failover to Lemonade's front door | One-action cross-model comparison; failover between two routes |
 | 0.5 | Subjects and styles, with a subject axis in Compare; LLM prompt assistance; OpenAI-compatible adapter | A subject held across three models |
-| 0.7 | ComfyUI template adapter with binding import; out-of-process adapter protocol | A third-party adapter runs without core changes |
+| 0.7 | Comfy binding editor UI; out-of-process adapter protocol | A third-party adapter runs without core changes |
 | 0.9 | Video: sd.cpp `vid_gen`, then Comfy video workflows, then the shot strip | Extend chain of three shots with lineage |
 | 1.0 | Hardening, library import from other tools, libraries anywhere on disk (open, move, back up), Tauri shell | Daily-driver stable on the homelab |
 | Post-1.0 | Proprietary adapters (aggregators first), cost and budget system, annotation layer, public API hardening (versioning, documentation, webhooks, MCP), hosted multi-user (accounts, or remote libraries) | — |

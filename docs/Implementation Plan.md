@@ -7,6 +7,7 @@ Oct 10, 2026 · Draft · Companion to the [design doc](<Magic Lantern — Design
 - *Oct 12: libraries replace user accounts.*
 - *Oct 12: the [design review](<Design Review.md>)'s decisions and answers are folded in. That adds a prototype phase, re-splits the milestones and trims 0.1. Bracketed references such as (A12) or (D3) point to items in the review.*
 - *Oct 12: orchd is built alongside Lantern instead of after 0.5. The seams the prototype needs for it come from the [orchd integration note](<orchd Integration.md>); references such as (L5) or (O3) point to its items.*
+- *Dec 19: ComfyUI moves from 0.7 to Phase 5b, built alongside Phase 6, and 0.1 waits for it ([ComfyUI Integration](<ComfyUI Integration.md>)). References such as (CF4) point to its tasks.*
 
 This plan turns the design doc into work. The prototype and 0.1 are broken down to task level; 0.2 and 0.3 to work packages; later milestones are outlines. Sizes are relative: **S** is a day or two, **M** about a week, **L** two weeks or more.
 
@@ -28,6 +29,7 @@ All the decisions that block code are made.
 | What leaves 0.1 (D3) | Listed under *Deferred from 0.1* |
 | Mock adapter (D6) | A real backend kind, hidden behind `LANTERN_DEV=1` |
 | Metadata format | Lantern always writes its own `lantern` chunk. sd-server writes A1111's `parameters` itself; Lantern's A1111 writer waits for the first backend that doesn't. Comfy-style workflow chunks arrive with Comfy routes |
+| ComfyUI (Dec 19) | Built now, alongside Phase 6, as Phase 5b; 0.1 waits for it. A `comfy` manager kind whose routes are Lantern-side templates, plus workflow jobs for plain API-format JSON. Core routes, not Comfy API v2 |
 | First proprietary target | fal, checked on paper only, off the critical path |
 | orchd | Built alongside Lantern, after the prototype. Lantern reads model state, identity and capabilities from orchd and generates through its native proxy; it never drives orchd's lifecycle. The prototype carries the seams (L1 to L9). The `orchd` manager kind arrives when orchd's image slice runs ([orchd Integration](<orchd Integration.md>)) |
 
@@ -707,6 +709,26 @@ UI work runs against the mock adapter wherever the homelab isn't needed.
 
 Components a Character Studio would reuse go into `packages/react` from the start: the descriptor-driven form and image slot (UI2), job progress (UI4) and the provenance viewer (UI6). They take props and callbacks, not a client. Theming through CSS variables waits for 0.5, when StoryEngine needs it.
 
+### Phase 5b: ComfyUI, alongside Phase 6
+
+The design is in [ComfyUI Integration](<ComfyUI Integration.md>). It needs nothing from Phase 6 except the descriptor-driven form, which renders Comfy routes without change; extension fields appear under Advanced.
+
+| # | Task | Size |
+| --- | --- | --- |
+| CF1 | Binding-manifest schema in `lantern-schema` (TypeBox), checked with the descriptor path grammar | S |
+| CF2 | `comfy` manager kind: settings and secrets schema, health from `/system_stats`, autodetect on port 8188 by path (L9), template discovery and validation against `/object_info`, identity from the manifest's `weights` (L4) | M |
+| CF3 | `describe()` as a pure function of manifest and `/object_info`; the `comfy-samplers` vocabulary map; extension schemas | M |
+| CF4 | `prepare` and `submit`: graph patching, a minted `prompt_id`, idempotent asset upload, `node_errors` and connection failures mapped to L5 outcomes | M |
+| CF5 | `status`, `cancel`, `fetchResult`: `/api/jobs/{id}`, a per-backend websocket progress cache, `/view`, `/interrupt` as the cancel fallback | M |
+| CF6 | Template store: file reconciliation, content-addressed versions, the template digest in `route_snapshot`, Reproduce against the pinned version | M |
+| CF7 | Fixtures and contract tests against pinned ComfyUI 0.49; a `comfy` mock behaviour profile | M |
+| CF8 | Workflow jobs: `jobs.kind` and its migration, the endpoint, nullable provenance layers, the re-run rules, the `allowRawWorkflows` and `allowPartnerNodes` gates | M |
+| CF9 | Import assistant, API only: binding proposals from node heuristics and App Mode's `linearData`; Save as template from a workflow job | M |
+
+`count` on Comfy routes stays at 1 until 0.3's fan-out (batch seeds aren't seed + *k*). The binding editor UI stays at 0.7.
+
+Exit: a txt2img and an img2img template run end to end against the homelab's ComfyUI with progress, cancel and Reproduce; a plain API-format workflow runs as a workflow job and is saved as a template.
+
 ### Phase 7: release
 
 | # | Task | Size |
@@ -782,7 +804,7 @@ Exit: one-action cross-model comparison, and failover between two routes.
   - Identity, load state and capabilities come from `GET /orchd/v1/models/{id}`; nothing is polled through the proxy.
   - Lantern's priority is passed on as `X-Orchd-Priority`: `interactive` for interactive clients, `batch` for Compare's children.
 - **0.7 Comfy and out-of-process adapters.**
-  - Comfy: the binding-manifest format and validation on load, the import assistant, websocket progress.
+  - Comfy: the binding editor UI. The adapter, manifests and import endpoint arrive in Phase 5b.
   - Out-of-process adapters: JSON-RPC over stdio and HTTP, with a small Python reference adapter as proof.
   - StoryEngine's committed renderer contract (its 23 §11) converges on this protocol instead of being built separately.
 - **The native API freeze and the first package publish:** when StoryEngine 3.0 is scheduled. StoryEngine's Lantern connection kind starts then, and replaces StoryEngine's planned ComfyUI phase.
